@@ -1,0 +1,92 @@
+{
+  "info": {
+    "_postman_id": "wafferha-ai-card-reco-0001",
+    "name": "Wafferha - AI Card Recommendation",
+    "description": "After a user connects their bank, the AI recommends the cashback card they'd benefit from and explains why (how much they spent in a category and how much they'd have saved). Set {{baseUrl}} and {{userId}}, then run top-to-bottom.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "userId", "value": "12" }
+  ],
+  "item": [
+    {
+      "name": "1. Connect bank - import transactions (gives spending data)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });",
+              "try { var d = pm.response.json(); console.log('imported =', d.imported, '| source =', d.source); } catch (e) {}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/open-banking/import/{{userId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "open-banking", "import", "{{userId}}"]
+        },
+        "description": "Import the user's transactions (real after bank consent, else a deterministic sample that includes Travel, Gaming, Dining, Groceries...). This is the spending the recommendation is built from."
+      }
+    },
+    {
+      "name": "2. Cashback cards catalogue",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/cards/get",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "cards", "get"]
+        },
+        "description": "All cashback cards on offer (Fly, Gaming, Dining, Coffee, Shopping, Grocery, Fuel), each with its category + cashback rate."
+      }
+    },
+    {
+      "name": "3. AI card recommendation (recommends + explains why)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });",
+              "try {",
+              "  var d = pm.response.json();",
+              "  console.log('Recommended:', d.recommendedCard, '| saved:', d.wouldHaveSaved, 'SAR');",
+              "  console.log('Message:', d.message);",
+              "} catch (e) {}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/cards/recommend/{{userId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "cards", "recommend", "{{userId}}"]
+        },
+        "description": "The AI recommends the card that would have saved the user the most and explains why, e.g. 'You spent 2000 SAR on Travel; with the Fly Card (5% cashback) you would have saved 100 SAR.' Amounts are computed deterministically; the AI phrases the message (with a deterministic fallback when AI is off)."
+      }
+    }
+  ]
+}

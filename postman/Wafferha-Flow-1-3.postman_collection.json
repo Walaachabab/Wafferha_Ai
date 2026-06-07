@@ -1,0 +1,207 @@
+{
+  "info": {
+    "_postman_id": "wafferha-walaa-flow-1-3",
+    "name": "Wafferha - Flow 1-3 (Walaa: Sign-up, Bank, Income league)",
+    "description": "Walaa's slice of the journey: 1) WhatsApp-OTP sign-up, 2) connect bank (Tarabut), 3) income analysis -> league. Set {{baseUrl}}, {{phone}} and (after the OTP arrives) {{otpCode}}, then run top-to-bottom; each step captures the IDs the next needs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "phone", "value": "+966554412209" },
+    { "key": "otpCode", "value": "000000" }
+  ],
+  "item": [
+    {
+      "name": "1. Sign up (register + WhatsApp OTP)",
+      "item": [
+        {
+          "name": "1.1 Register -> OTP to WhatsApp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });",
+                  "try { var d = pm.response.json(); if (d && d.userId != null) { pm.collectionVariables.set('userId', String(d.userId)); console.log('userId =', d.userId, '| otpSent =', d.otpSent); } } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo User\",\n  \"phoneNumber\": \"{{phone}}\",\n  \"email\": \"demo@wafferha.test\",\n  \"monthlyIncome\": 12000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/otp/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "otp", "register"]
+            },
+            "description": "Create the account (or reuse one with this phone) and send a WhatsApp OTP."
+          }
+        },
+        {
+          "name": "1.2 Get user (phoneVerified = false)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ] } }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{userId}}"]
+            },
+            "description": "View the new account before verification."
+          }
+        },
+        {
+          "name": "1.3 Verify OTP (paste code into {{otpCode}} first)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{otpCode}}\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/otp/verify/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "otp", "verify", "{{userId}}"]
+            },
+            "description": "Verify the OTP code -> phoneVerified = true (activates the account)."
+          }
+        },
+        {
+          "name": "1.4 Account-verified email (also auto-sent on verify)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/account-verified/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "account-verified", "{{userId}}"]
+            },
+            "description": "Send the 'your account is verified' email."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Connect bank (Tarabut)",
+      "item": [
+        {
+          "name": "2.1 Link bank -> open the connectUrl + consent",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/open-banking/link/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "open-banking", "link", "{{userId}}"]
+            },
+            "description": "Get a Tarabut token + a Connect consent URL."
+          }
+        },
+        {
+          "name": "2.2 Import transactions (real after consent, else sample)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });",
+              "try { var d = pm.response.json(); console.log('imported =', d.imported, '| source =', d.source); } catch (e) {}"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/open-banking/import/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "open-banking", "import", "{{userId}}"]
+            },
+            "description": "Import AIS accounts/transactions (deterministic sample fallback when no bank is linked)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Income analysis -> league",
+      "item": [
+        {
+          "name": "3.1 Analyse income from bank data (recompute baseline)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });",
+              "try { var d = pm.response.json(); var inc = d.monthlyIncome != null ? d.monthlyIncome : d.baselineIncomeValue; if (inc != null) { pm.collectionVariables.set('monthlyIncome', String(inc)); console.log('baseline income =', inc); } } catch (e) {}"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/behavior/recompute/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "behavior", "recompute", "{{userId}}"]
+            },
+            "description": "Compute the verified BaselineIncome from the imported transactions (deterministic)."
+          }
+        },
+        {
+          "name": "3.2 Evaluate eligibility (can they compete?)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/integrity-flag/{{userId}}/evaluate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "integrity-flag", "{{userId}}", "evaluate"]
+            },
+            "description": "Evaluate competitive eligibility (bank-verified + not flagged)."
+          }
+        },
+        {
+          "name": "3.3 Assign league from the analysed income",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('reached', function () { pm.expect(pm.response.code).to.be.below(500); });",
+              "try { var d = pm.response.json(); if (d && d.leagueId != null) { pm.collectionVariables.set('leagueId', String(d.leagueId)); console.log('leagueId =', d.leagueId, '| league =', d.leagueName); } } catch (e) {}"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/onboard",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "{{userId}}", "onboard"]
+            },
+            "description": "Assign the income league from the analysed income, and recompute baseline."
+          }
+        }
+      ]
+    }
+  ]
+}
