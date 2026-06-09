@@ -47,8 +47,6 @@ public class CardRecommendationService {
 
     
 
-
-
     public CardRecommendationOutDTO recommend(Integer userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException("User was not found"));
@@ -89,7 +87,6 @@ public class CardRecommendationService {
         }
         boolean usedAi = !aiClassified.isEmpty();
 
-        
         Map<String, Double> spendByCategory = new LinkedHashMap<>();
         for (Map.Entry<String, Double> entry : spendByRaw.entrySet()) {
             String mapped = aiNormalised.get(entry.getKey().toLowerCase().trim());

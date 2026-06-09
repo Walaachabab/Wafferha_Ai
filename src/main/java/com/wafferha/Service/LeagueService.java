@@ -40,8 +40,6 @@ public class LeagueService {
     
 
 
-
-
     @Transactional
     public LeagueOutDTO assignLeague(Integer userId) {
 

@@ -26,10 +26,6 @@ public class UserService {
     private final LeagueService leagueService;
     private final BehaviorService behaviorService;
 
-    
-
-
-
 
 
     @Transactional

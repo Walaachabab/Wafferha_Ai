@@ -15,8 +15,6 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     List<User> findByLeague_Id(Integer leagueId);
 
     
-    
-    
     List<User> findByPhoneNumberOrderByIdDesc(String phoneNumber);
 
     

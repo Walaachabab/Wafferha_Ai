@@ -9,7 +9,7 @@
 
 # ---- OpenAI (AI saving tasks + daily questions) ----------------------------
 openai.enabled=true
-openai.api-key=sk-REPLACE_ME
+openai.api-key=REPLACE_ME
 openai.model=gpt-5.5
 # openai.responses-url=https://api.openai.com/v1/responses
 

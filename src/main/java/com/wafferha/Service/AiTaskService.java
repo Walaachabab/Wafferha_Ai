@@ -182,10 +182,6 @@ public class AiTaskService {
         return userChallengeRepository.save(uc);
     }
 
-    
-
-
-
 
 
     @Transactional
@@ -263,9 +259,6 @@ public class AiTaskService {
         return saved;
     }
 
-    
-
-
 
 
 
@@ -317,7 +310,6 @@ public class AiTaskService {
                 .orElse(null);
     }
 
-    
     private static final java.util.Set<String> NON_DISCRETIONARY = java.util.Set.of(
             "rent", "mortgage", "housing", "utilities", "bills", "salary", "loan", "insurance",
             "groceries", "pharmacy", "healthcare", "tuition", "savings transfer");
@@ -341,11 +333,6 @@ public class AiTaskService {
                 .map(Map.Entry::getKey)
                 .orElse(null);
     }
-
-    
-
-    
-
 
 
     @Transactional
@@ -406,8 +393,6 @@ public class AiTaskService {
         }
         return saved;
     }
-
-    
 
 
 
@@ -595,8 +580,6 @@ public class AiTaskService {
     }
 
     
-
-
 
 
     public Map<String, String> classifyTransactionCategories(List<String> descriptions, List<String> categories) {
